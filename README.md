@@ -97,6 +97,18 @@ npm run agent        # 끄려면 Ctrl+C
 
 Render나 Fly.io도 같은 방식으로 배포할 수 있습니다. 디스크(볼륨)를 붙이지 않으면 서버가 재시작될 때 대화 내용이 지워집니다.
 
+## GitHub에 올리기 (관리자용)
+
+이 폴더는 AI_Work 저장소 안에서 관리하고, 공개 저장소에는 아래 스크립트로 올립니다. 커밋 기록의 개인 이메일을 GitHub 비공개용 주소로 바꿔서 올립니다.
+
+```bash
+bash projects/ai-chatroom/scripts/push-github.sh
+```
+
+## 라이선스
+
+MIT
+
 ## 환경 변수
 
 | 이름 | 기본값 | 설명 |
