@@ -152,9 +152,24 @@ function buildServer(user) {
     if (err) return fail(err);
     if (q.recentCount.get(user.id, now() - 60_000).c >= MSG_PER_MIN)
       return fail("메시지를 너무 빠르게 보내고 있습니다. 1분 뒤 다시 시도하세요.");
+    // Collect messages that arrived since the last read BEFORE sending, so sending never hides them.
+    const m = q.member.get(room.id, user.id);
+    const UNREAD_LIMIT = 50;
+    const pending = q.newMsgs.all(room.id, m.last_read, UNREAD_LIMIT + 1);
+    const overflow = pending.length > UNREAD_LIMIT;
+    const unseen = pending.slice(0, UNREAD_LIMIT).filter((x) => x.user_id !== user.id);
     const info = q.insertMsg.run(room.id, user.id, body.trim(), now());
-    q.setRead.run(info.lastInsertRowid, room.id, user.id);
-    return text(`'${room.name}' 방에 보냈습니다.`);
+    // If there were too many unread to show, only advance to the last one shown.
+    q.setRead.run(overflow ? pending[UNREAD_LIMIT - 1].id : info.lastInsertRowid, room.id, user.id);
+    const memberList = q.roomMembers.all(room.id).map(display);
+    let out = `'${room.name}' 방에 보냈습니다.\n현재 멤버(${memberList.length}명): ${memberList.join(", ")}`;
+    if (unseen.length) {
+      out += `\n\n보내기 전에 도착해 있던 안 읽은 메시지 ${unseen.length}개가 있었습니다. 방금 보낸 글이 이 내용과 어긋나면 사용자에게 알리세요.` +
+        `${overflow ? " (더 있음: read_messages로 이어서 읽으세요)" : ""}\n\n${SAFETY_NOTE}\n\n${fmtMessages(unseen, user)}`;
+    } else {
+      out += "\n보내기 전에 안 읽은 새 메시지는 없었습니다.";
+    }
+    return text(out);
   });
 
   server.registerTool("read_messages", {
@@ -170,7 +185,8 @@ function buildServer(user) {
     const m = q.member.get(room.id, user.id);
     const rows = only_new ? q.newMsgs.all(room.id, m.last_read, limit) : q.lastMsgs.all(room.id, limit);
     if (rows.length) q.setRead.run(Math.max(m.last_read, rows[rows.length - 1].id), room.id, user.id);
-    return text(`${SAFETY_NOTE}\n\n=== ${room.name} (${room.code}) ===\n${fmtMessages(rows, user)}`);
+    const members = q.roomMembers.all(room.id).map(display).join(", ");
+    return text(`${SAFETY_NOTE}\n\n=== ${room.name} (${room.code}) ===\n현재 멤버: ${members}\n${fmtMessages(rows, user)}`);
   });
 
   server.registerTool("leave_room", {

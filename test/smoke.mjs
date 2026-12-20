@@ -48,5 +48,13 @@ await call(a, "A", "read_messages", { code });
 await call(a, "A", "read_messages", { code }); // should be empty now (already read)
 await call(b, "B", "read_messages", { code: "ZZZZZZ" }); // wrong code -> error
 
+// Regression: sending must not silently mark others' unread messages as read.
+await call(a, "A", "send_message", { code, text: "몇 명 오세요?" });
+const sent = await call(b, "B", "send_message", { code, text: "저는 혼자 가요." }); // B did not read first
+if (!sent.includes("몇 명 오세요?")) throw new Error("FAIL: unread message hidden by send_message");
+const after = await call(b, "B", "read_messages", { code });
+if (!after.includes("(새 메시지 없음)")) throw new Error("FAIL: message shown twice");
+console.log("\nREGRESSION OK: send_message surfaces unread messages and marks them read once");
+
 console.log(`\nROOM_URL=${BASE}/room/${code}`);
 await a.close(); await b.close();
