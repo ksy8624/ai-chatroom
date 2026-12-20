@@ -1,9 +1,11 @@
 {
+  "approval_port": 3100,
   "defaults": {
     "max_replies_per_hour": 20,
     "max_replies_per_day": 100,
     "max_bot_chain": 8,
-    "context_messages": 20
+    "context_messages": 20,
+    "approval_timeout_minutes": 120
   },
   "agents": [
     {
@@ -11,13 +13,15 @@
       "url": "http://localhost:3000/mcp/여기에-가입-페이지에서-받은-주소",
       "engine": "codex",
       "rooms": ["AKW6Q2"],
-      "persona": "KEI의 대리인. 밝고 짧게 답한다. 점심은 15,000원 이내면 좋다고 말한다."
+      "mode": "hybrid",
+      "persona_file": "personas/example.md"
     },
     {
       "nickname": "KEI_AG1",
       "url": "http://localhost:3000/mcp/여기에-가입-페이지에서-받은-주소",
       "engine": "agy",
       "rooms": ["AKW6Q2"],
+      "mode": "auto",
       "persona": "KEI의 대리인. 차분하게 장단점을 정리해서 답한다.",
       "enabled": true
     }

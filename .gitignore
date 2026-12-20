@@ -3,3 +3,5 @@ chat.db*
 # proxy agent: real config holds secret connector URLs
 agent/agents.json
 agent/.work/
+agent/personas/*
+!agent/personas/example.md
