@@ -12,9 +12,10 @@ cd "$(git rev-parse --show-toplevel)"
 PREFIX=projects/ai-chatroom
 REMOTE=ai-chatroom
 BRANCH=ai-chatroom-publish
-PRIVATE_EMAIL=366991572+ksy8624@users.noreply.github.com
+PRIVATE_EMAIL=$(git config user.email)   # the monorepo commit email; never written to a file
 PUBLIC_EMAIL=366991572+ksy8624@users.noreply.github.com
 
+[ -n "$PRIVATE_EMAIL" ] || { echo "git user.email is not set" >&2; exit 1; }
 sha=$(git subtree split --prefix="$PREFIX")
 url=$(git remote get-url "$REMOTE")
 
@@ -28,9 +29,11 @@ cd "$tmp/r"
 FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --env-filter "
   [ \"\$GIT_AUTHOR_EMAIL\" = \"$PRIVATE_EMAIL\" ] && export GIT_AUTHOR_EMAIL=\"$PUBLIC_EMAIL\"
   [ \"\$GIT_COMMITTER_EMAIL\" = \"$PRIVATE_EMAIL\" ] && export GIT_COMMITTER_EMAIL=\"$PUBLIC_EMAIL\"
+  true" --tree-filter "
+  grep -rlF --exclude-dir=.git '$PRIVATE_EMAIL' . | while read -r f; do sed -i 's/$PRIVATE_EMAIL/$PUBLIC_EMAIL/g' \"\$f\"; done
   true" "$BRANCH" >/dev/null
 
-if git log "$BRANCH" --format='%ae%n%ce%n%B' | grep -qi "$PRIVATE_EMAIL"; then
+if git log "$BRANCH" -p --format='%ae%n%ce%n%B' | grep -qiF "$PRIVATE_EMAIL"; then
   echo "private email still present; not pushing" >&2; exit 1
 fi
 [ "${DRY_RUN:-}" = 1 ] && { git log "$BRANCH" --format='%h %ae %ce %s'; echo "dry run: not pushed"; exit 0; }
