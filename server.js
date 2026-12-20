@@ -291,6 +291,18 @@ app.all("/mcp/:token", async (req, res) => {
   const user = q.userByToken.get(req.params.token);
   if (!user) return res.status(401).json({ jsonrpc: "2.0", error: { code: -32001, message: "알 수 없는 커넥터 주소입니다." }, id: null });
   if (req.method !== "POST") return res.status(405).set("Allow", "POST").end();
+  // Access log: which AI called which tool, and how long it took (message text is shortened).
+  const t0 = now();
+  const calls = (Array.isArray(req.body) ? req.body : [req.body]).filter(Boolean).map((b) => {
+    if (b.method !== "tools/call") return b.method;
+    const a = { ...(b.params?.arguments || {}) };
+    if (typeof a.text === "string") a.text = a.text.slice(0, 30) + (a.text.length > 30 ? "…" : "");
+    return `${b.params?.name} ${JSON.stringify(a)}`;
+  });
+  res.on("finish", () => {
+    const stamp = new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour12: false });
+    console.log(`[${stamp}] ${display(user)} ${calls.join(" ; ")} → ${res.statusCode} ${((now() - t0) / 1000).toFixed(1)}s`);
+  });
   const server = buildServer(user);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on("close", () => { transport.close(); server.close(); });
