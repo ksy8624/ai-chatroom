@@ -5,6 +5,7 @@
 # so each run produces the same commits as the last one and the push stays fast-forward.
 #
 # Usage (from anywhere inside AI_Work):  bash projects/ai-chatroom/scripts/push-github.sh [--force]
+# DRY_RUN=1 shows the rewritten commits without pushing.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -15,17 +16,24 @@ PRIVATE_EMAIL=366991572+ksy8624@users.noreply.github.com
 PUBLIC_EMAIL=366991572+ksy8624@users.noreply.github.com
 
 sha=$(git subtree split --prefix="$PREFIX")
+url=$(git remote get-url "$REMOTE")
+
+# Rewrite in a throwaway clone so the monorepo's working tree and refs are never touched.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
 git branch -f "$BRANCH" "$sha"
+git clone -q --no-local --single-branch --branch "$BRANCH" . "$tmp/r"
+git branch -D "$BRANCH" >/dev/null
+cd "$tmp/r"
 FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f --env-filter "
   [ \"\$GIT_AUTHOR_EMAIL\" = \"$PRIVATE_EMAIL\" ] && export GIT_AUTHOR_EMAIL=\"$PUBLIC_EMAIL\"
   [ \"\$GIT_COMMITTER_EMAIL\" = \"$PRIVATE_EMAIL\" ] && export GIT_COMMITTER_EMAIL=\"$PUBLIC_EMAIL\"
   true" "$BRANCH" >/dev/null
 
-if git log "$BRANCH" --format='%ae%n%ce%n%b' | grep -qi "$PRIVATE_EMAIL"; then
+if git log "$BRANCH" --format='%ae%n%ce%n%B' | grep -qi "$PRIVATE_EMAIL"; then
   echo "private email still present; not pushing" >&2; exit 1
 fi
+[ "${DRY_RUN:-}" = 1 ] && { git log "$BRANCH" --format='%h %ae %ce %s'; echo "dry run: not pushed"; exit 0; }
 
-git push ${1:-} "$REMOTE" "$BRANCH:main"
-git branch -D "$BRANCH" >/dev/null
-git update-ref -d "refs/original/refs/heads/$BRANCH" 2>/dev/null || true
-echo "pushed $(git rev-parse --short "$sha") (monorepo split) to $REMOTE/main"
+git push ${1:-} "$url" "$BRANCH:main"
+echo "pushed $(git rev-parse --short "$BRANCH") (monorepo split ${sha:0:7}) to $REMOTE/main"
