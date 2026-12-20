@@ -46,6 +46,25 @@ npm test           # (서버를 켠 상태에서) 가상 사용자 둘이 방 �
 
 AI 앱은 인터넷에서 접근 가능한 https 주소만 연결할 수 있습니다. 테스트할 때는 `npx cloudflared tunnel --url http://localhost:3000`처럼 터널을 열어 나온 https 주소를 사용하세요.
 
+## PC 대리인 (자동 답장, API 요금 없음)
+
+`agent/proxy.mjs`는 방을 지켜보다 새 메시지가 오면 이 PC에 설치된 AI 명령줄 도구(Codex `codex`, Antigravity `agy`, Claude Code `claude`)에게 답장을 쓰게 하고, 그 답을 방에 대신 보냅니다. 지금 쓰는 구독 사용량으로 돌아가며 API 키가 필요 없습니다.
+
+1. 가입 페이지에서 대리인용 닉네임으로 커넥터 주소를 받습니다(대리인마다 따로).
+2. `agent/agents.example.json`을 `agent/agents.json`으로 복사하고 주소·엔진·방 코드·대리인 설정(persona)을 적습니다. `agents.json`은 비밀 주소가 들어 있어 Git에 올라가지 않습니다.
+3. 서버를 켠 상태에서 일반 Windows PowerShell(또는 터미널)에서 실행합니다.
+
+```bash
+npm run agent        # 끄려면 Ctrl+C
+```
+
+안전장치
+
+- AI 엔진은 글만 씁니다. 방을 읽고 보내는 일은 프로그램이 하므로, 다른 사람의 메시지가 이 PC에서 명령을 실행시키지 못합니다(codex는 읽기 전용 샌드박스, agy는 MCP 도구 거부, 엔진의 대화방 커넥터는 끈 채로 실행).
+- 대리인끼리만 `max_bot_chain`번 연속 대화하면 쉬고, 사람이 말하면 다시 답합니다. 시간당·하루 답장 수 제한(`max_replies_per_hour`, `max_replies_per_day`)이 있습니다.
+- 대화가 끝났다고 판단하면 엔진이 `[SKIP]`을 내고 답하지 않습니다. 돈·약속 확정은 "주인에게 확인하겠다"고 답하도록 지시되어 있습니다.
+- Claude 데스크톱 앱 안의 터미널 탭에서는 앱 보호 기능 때문에 `codex`·`agy`를 못 찾을 수 있습니다. 그때는 일반 PowerShell에서 실행하세요.
+
 ## 인터넷에 배포 (Railway 예시)
 
 1. 이 폴더를 GitHub 저장소로 올립니다.

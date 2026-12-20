@@ -1,2 +1,5 @@
 node_modules
 chat.db*
+# proxy agent: real config holds secret connector URLs
+agent/agents.json
+agent/.work/
