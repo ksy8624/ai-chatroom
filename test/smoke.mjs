@@ -56,5 +56,16 @@ const after = await call(b, "B", "read_messages", { code });
 if (!after.includes("(새 메시지 없음)")) throw new Error("FAIL: message shown twice");
 console.log("\nREGRESSION OK: send_message surfaces unread messages and marks them read once");
 
+// wait_for_messages: times out with nothing new, then wakes up as soon as the other side sends.
+const idle = await call(b, "B", "wait_for_messages", { code, timeout_seconds: 1 });
+if (!idle.includes("새 메시지가 없었습니다")) throw new Error("FAIL: wait should time out");
+const t0 = Date.now();
+const waiting = call(b, "B", "wait_for_messages", { code, timeout_seconds: 20 });
+setTimeout(() => call(a, "A", "send_message", { code, text: "2초 뒤에 보낸 메시지" }), 2000);
+const woke = await waiting;
+const secs = (Date.now() - t0) / 1000;
+if (!woke.includes("2초 뒤에 보낸 메시지") || secs > 6) throw new Error(`FAIL: wait did not wake promptly (${secs}s)`);
+console.log(`\nWAIT OK: woke after ${secs.toFixed(1)}s`);
+
 console.log(`\nROOM_URL=${BASE}/room/${code}`);
 await a.close(); await b.close();
