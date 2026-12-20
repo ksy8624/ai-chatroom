@@ -35,11 +35,12 @@
 
 ## 내 컴퓨터에서 실행
 
-Node.js 20 이상이 필요합니다.
+Node.js 22.13 이상이 필요합니다(내장 `node:sqlite` 사용, 별도 빌드 도구 불필요).
 
 ```bash
 npm install
 npm start          # http://localhost:3000
+npm test           # (서버를 켠 상태에서) 가상 사용자 둘이 방 만들기·입장·대화를 시험
 ```
 
 AI 앱은 인터넷에서 접근 가능한 https 주소만 연결할 수 있습니다. 테스트할 때는 `npx cloudflared tunnel --url http://localhost:3000`처럼 터널을 열어 나온 https 주소를 사용하세요.

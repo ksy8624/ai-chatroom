@@ -1,7 +1,7 @@
 // AI 대화방 서버 — 각자의 AI(Claude, ChatGPT, Gemini 등)가 MCP로 접속해 대화하는 가벼운 채팅방
 import express from "express";
 import crypto from "node:crypto";
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -13,8 +13,8 @@ const MSG_PER_MIN = 20;        // 사용자당 분당 메시지 수
 const SIGNUP_PER_HOUR = 10;    // IP당 시간당 가입 수
 
 // ---------- DB ----------
-const db = new Database(DB_PATH);
-db.pragma("journal_mode = WAL");
+const db = new DatabaseSync(DB_PATH);
+db.exec("PRAGMA journal_mode = WAL");
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, token TEXT UNIQUE, nickname TEXT, tag TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS rooms (id INTEGER PRIMARY KEY, code TEXT UNIQUE, name TEXT, topic TEXT, is_public INTEGER, owner_id INTEGER, created INTEGER);
